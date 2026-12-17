@@ -17,12 +17,13 @@ from ..core.pydantic_utilities import parse_obj_as
 from ..core.query_encoder import encode_query
 from ..core.remove_none_from_dict import remove_none_from_dict
 from ..core.request_options import RequestOptions
-from ..core.websocket_compat import InvalidWebSocketStatus, get_response_headers, get_status_code
+from ..core.websocket_compat import InvalidWebSocketStatus, get_status_code
 from ..errors.bad_request_error import BadRequestError
 from ..errors.content_too_large_error import ContentTooLargeError
 from ..errors.forbidden_error import ForbiddenError
 from ..errors.internal_server_error import InternalServerError
 from ..errors.method_not_allowed_error import MethodNotAllowedError
+from ..errors.payment_required_error import PaymentRequiredError
 from ..errors.service_unavailable_error import ServiceUnavailableError
 from ..errors.unauthorized_error import UnauthorizedError
 from ..errors.unsupported_media_type_error import UnsupportedMediaTypeError
@@ -32,7 +33,6 @@ from ..types.video_file_config import VideoFileConfig
 from ..types.video_file_response import VideoFileResponse
 from .socket_client import AsyncVideoSocketClient, VideoSocketClient
 from pydantic import ValidationError
-from websockets.exceptions import InvalidStatus
 
 try:
     from websockets.legacy.client import connect as websockets_client_connect  # type: ignore
@@ -143,6 +143,17 @@ class RawVideoClient:
                         AuthenticationError,
                         parse_obj_as(
                             type_=AuthenticationError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 402:
+                raise PaymentRequiredError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorBody,
+                        parse_obj_as(
+                            type_=ErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -318,17 +329,17 @@ class RawVideoClient:
         try:
             with websockets_sync_client.connect(ws_url, additional_headers=headers) as protocol:
                 yield VideoSocketClient(websocket=protocol)
-        except InvalidStatus as exc:
-            status_code: int = exc.response.status_code
+        except InvalidWebSocketStatus as exc:
+            status_code: int = get_status_code(exc)
             if status_code == 401:
                 raise ApiError(
                     status_code=status_code,
-                    headers=get_response_headers(exc),
+                    headers=dict(headers),
                     body="Websocket initialized with invalid credentials.",
                 )
             raise ApiError(
                 status_code=status_code,
-                headers=get_response_headers(exc),
+                headers=dict(headers),
                 body="Unexpected error when initializing websocket connection.",
             )
 
@@ -433,6 +444,17 @@ class AsyncRawVideoClient:
                         AuthenticationError,
                         parse_obj_as(
                             type_=AuthenticationError,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 402:
+                raise PaymentRequiredError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorBody,
+                        parse_obj_as(
+                            type_=ErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -615,11 +637,11 @@ class AsyncRawVideoClient:
             if status_code == 401:
                 raise ApiError(
                     status_code=status_code,
-                    headers=get_response_headers(exc),
+                    headers=dict(headers),
                     body="Websocket initialized with invalid credentials.",
                 )
             raise ApiError(
                 status_code=status_code,
-                headers=get_response_headers(exc),
+                headers=dict(headers),
                 body="Unexpected error when initializing websocket connection.",
             )
