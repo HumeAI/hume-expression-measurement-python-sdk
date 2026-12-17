@@ -37,7 +37,7 @@ class AudioFileMeasurement(UniversalBaseModel):
     trigger: MeasurementTrigger
     expressions: typing.List[AudioExpressionScore] = pydantic.Field()
     """
-    Expressions detected in the speech, such as `joy`, `anger` and `chuckling`, in descending order of probability. Scores with equal probability are ordered by the model's underlying score, then by name. Only expressions judged present are included, each against a threshold set for that expression, so the array may be empty. `probability` is the measured chance that the expression is truly present.
+    Expressions detected in the speech, such as `joy`, `anger` and `chuckling`, in descending order of probability. Scores with equal probability are ordered by the model's underlying score, then by name. Only expressions judged present are included, each against a threshold set for that expression, so the array may be empty. `probability` is the model's score for the expression, between 0 and 1: it ranks the expressions within a measurement, and is not a calibrated probability, so compare it within one measurement rather than across expressions or measurements.
     """
 
     voice_attributes: typing.List[VoiceAttributeScore] = pydantic.Field()

@@ -15,7 +15,7 @@ class AudioExpressionScore(UniversalBaseModel):
     name: AudioExpressionName
     probability: float = pydantic.Field()
     """
-    The probability that this expression is present, rounded to four decimal places.
+    The model's score for this expression, between 0 and 1, rounded to four decimal places. Not a calibrated probability.
     """
 
     if IS_PYDANTIC_V2:
