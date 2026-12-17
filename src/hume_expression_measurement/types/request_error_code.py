@@ -9,6 +9,7 @@ RequestErrorCode = typing.Union[
         "audio_decode_failed",
         "image_decode_failed",
         "invalid_request",
+        "payment_required",
         "forbidden",
         "not_found",
         "method_not_allowed",
